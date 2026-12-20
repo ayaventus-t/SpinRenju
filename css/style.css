@@ -1,0 +1,185 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #171923;
+  color: #ffffff;
+  font-family: sans-serif;
+}
+
+header {
+  text-align: center;
+  padding: 16px;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+header p,
+.help {
+  color: #a0aec0;
+}
+
+main {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 10px;
+}
+
+#game-container {
+  width: 100%;
+  height: 600px;
+  background: #202431;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+#game-container canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.game-controls {
+  margin-top: 20px;
+  padding: 20px;
+  background: #202431;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.game-controls h2 {
+  margin-top: 0;
+}
+
+.game-controls h3 {
+  margin-top: 24px;
+}
+
+.button-group {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+button,
+select {
+  padding: 10px 18px;
+  border: 1px solid #718096;
+  border-radius: 6px;
+  background: #30394b;
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #4a5b75;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.position-select {
+  display: flex;
+  justify-content: center;
+  gap: 25px;
+}
+
+#drop-button {
+  margin-top: 20px;
+  background: #2563a6;
+}
+
+#message {
+  min-height: 24px;
+  color: #f6ad55;
+}
+
+.help {
+  text-align: center;
+  font-size: 14px;
+}
+
+#position-guide,
+#axis-legend {
+  color: #a0aec0;
+  font-size: 13px;
+  margin: 12px 0;
+}
+
+#axis-legend {
+  letter-spacing: 1px;
+}
+
+.view-controls {
+  text-align: center;
+  margin-top: 10px;
+}
+
+#reset-view-button {
+  background: #4a5568;
+}
+
+/* 視点リセット */
+
+.view-controls {
+  text-align: center;
+  margin-top: 10px;
+}
+
+#reset-view-button {
+  background: #4a5568;
+}
+
+/* 投入位置選択 */
+
+#drop-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  width: min(100%, 360px);
+  margin: 16px auto;
+}
+
+.drop-cell {
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid #718096;
+  border-radius: 5px;
+  background: #30394b;
+  color: #ffffff;
+  font-size: 14px;
+}
+
+.drop-cell:hover:not(:disabled) {
+  background: #4a5b75;
+}
+
+.drop-cell.selected {
+  background: #2563a6;
+  border: 2px solid #90cdf4;
+}
+
+.drop-cell:disabled {
+  background: #171923;
+  border-color: #3a4050;
+  color: #555b68;
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+#position-guide,
+#selected-position {
+  color: #a0aec0;
+  font-size: 13px;
+  text-align: center;
+}

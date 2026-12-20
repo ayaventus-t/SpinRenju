@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>回転連珠</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>回転連珠</h1>
+    <p>3Dゲームプロトタイプ</p>
+  </header>
+
+  <main>
+    <div id="game-container"></div>
+    <div class="view-controls">
+      <button id="reset-view-button">視点をリセット</button>
+    </div>
+
+    <section class="game-controls">
+      <h2>ゲーム操作</h2>
+
+      <div id="game-status">プレイヤー1の手番</div>
+
+      <h3>立方体の回転</h3>
+      <div class="button-group">
+        <button data-rotation="forward">前</button>
+        <button data-rotation="backward">後</button>
+        <button data-rotation="left">左</button>
+        <button data-rotation="right">右</button>
+      </div>
+      
+      <h3>球の投入位置</h3>
+
+      <p id="position-guide">
+        マスを選択してください。
+      </p>
+
+      <div id="drop-grid" aria-label="球の投入位置"></div>
+
+      <p id="selected-position">
+        投入位置：未選択
+      </p>
+
+      <button id="drop-button" disabled>
+        球を投入
+      </button>
+
+      <p id="message"></p>
+    </section>
+
+    <p class="help">
+      マウスドラッグ：視点回転 ／ ホイール：拡大・縮小
+    </p>
+  </main>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
