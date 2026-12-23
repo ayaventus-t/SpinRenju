@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -13,45 +14,59 @@
   </header>
 
   <main>
-    <div id="game-container"></div>
-    <div class="view-controls">
-      <button id="reset-view-button">視点をリセット</button>
+    <div class="game-layout">
+
+      <!-- 左側：3D盤面 -->
+      <section class="board-column">
+        <div id="game-container"></div>
+
+        <div class="view-controls">
+          <button id="reset-view-button">視点をリセット</button>
+          <button id="zoom-out-button">－</button>
+          <button id="zoom-in-button">＋</button>
+        </div>
+      </section>
+
+      <!-- 右側：ゲーム操作 -->
+      <section class="game-controls">
+        <h2>ゲーム操作</h2>
+
+        <div id="game-status">プレイヤー1の手番</div>
+        <p id="turn-actions">残りの操作：回転・球投入</p>
+
+        <h3>立方体の回転</h3>
+        <div class="button-group">
+          <button data-rotation="forward">前</button>
+          <button data-rotation="backward">後</button>
+          <button data-rotation="left">左</button>
+          <button data-rotation="right">右</button>
+        </div>
+
+        <h3>球の投入位置</h3>
+
+        <p id="position-guide">
+          マスを選択してください。
+        </p>
+
+        <div id="drop-grid" aria-label="球の投入位置"></div>
+
+        <div class="drop-confirm">
+          <p id="selected-position">
+            投入位置：未選択
+          </p>
+
+          <button id="drop-button" disabled>
+            球を投入
+          </button>
+        </div>
+
+        <p id="message"></p>
+      </section>
+
     </div>
 
-    <section class="game-controls">
-      <h2>ゲーム操作</h2>
-
-      <div id="game-status">プレイヤー1の手番</div>
-
-      <h3>立方体の回転</h3>
-      <div class="button-group">
-        <button data-rotation="forward">前</button>
-        <button data-rotation="backward">後</button>
-        <button data-rotation="left">左</button>
-        <button data-rotation="right">右</button>
-      </div>
-      
-      <h3>球の投入位置</h3>
-
-      <p id="position-guide">
-        マスを選択してください。
-      </p>
-
-      <div id="drop-grid" aria-label="球の投入位置"></div>
-
-      <p id="selected-position">
-        投入位置：未選択
-      </p>
-
-      <button id="drop-button" disabled>
-        球を投入
-      </button>
-
-      <p id="message"></p>
-    </section>
-
     <p class="help">
-      マウスドラッグ：視点回転 ／ ホイール：拡大・縮小
+      マウスドラッグ：視点回転 ／ ＋・－：拡大縮小
     </p>
   </main>
 

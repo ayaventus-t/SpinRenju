@@ -12,6 +12,9 @@ const container = document.getElementById("game-container");
 const statusElement = document.getElementById("game-status");
 const messageElement = document.getElementById("message");
 
+const turnActionsElement =
+  document.getElementById("turn-actions");
+
 const dropButton = document.getElementById("drop-button");
 const dropGrid = document.getElementById("drop-grid");
 const positionGuide = document.getElementById("position-guide");
@@ -65,8 +68,23 @@ controls.target.set(0, 0, 0);
 controls.minDistance = 7;
 controls.maxDistance = 25;
 
+// ホイールによるズームを無効化
+controls.enableZoom = false;
+
 // この位置を視点リセットの基準にする
 controls.saveState();
+
+// ゲーム開始時のカメラ視点を固定保存
+camera.lookAt(controls.target);
+camera.updateMatrixWorld(true);
+
+const initialScreenRight = new THREE.Vector3()
+  .setFromMatrixColumn(camera.matrixWorld, 0)
+  .normalize();
+
+const initialScreenUp = new THREE.Vector3()
+  .setFromMatrixColumn(camera.matrixWorld, 1)
+  .normalize();
 
 // -------------------------
 // 視点リセット
@@ -75,6 +93,32 @@ controls.saveState();
 resetViewButton.addEventListener("click", () => {
   controls.reset();
 });
+
+// -------------------------
+// ズーム操作
+// -------------------------
+
+document.getElementById("zoom-in-button")
+  .addEventListener("click", () => {
+    camera.position.sub(
+      controls.target
+    ).multiplyScalar(0.85).add(
+      controls.target
+    );
+
+    controls.update();
+  });
+
+document.getElementById("zoom-out-button")
+  .addEventListener("click", () => {
+    camera.position.sub(
+      controls.target
+    ).multiplyScalar(1.15).add(
+      controls.target
+    );
+
+    controls.update();
+  });
 
 // -------------------------
 // ライト
@@ -384,6 +428,95 @@ function createDropLabels() {
   }
 }
 
+
+// -------------------------
+// 投入位置番号の並び順を取得
+// -------------------------
+
+function getNumberedEntries() {
+  const gravity = game.gravity;
+  const entries = [];
+
+  // 投入面の法線方向
+  const normal = new THREE.Vector3(
+    -gravity.x,
+    -gravity.z,
+    -gravity.y
+  ).normalize();
+
+  // 初期カメラの右方向を投入面に投影
+  let right = initialScreenRight.clone()
+    .addScaledVector(
+      normal,
+      -initialScreenRight.dot(normal)
+    );
+
+  // 右方向が使えない場合は初期カメラの上方向を使用
+  if (right.lengthSq() < 0.001) {
+    right = initialScreenUp.clone()
+      .addScaledVector(
+        normal,
+        -initialScreenUp.dot(normal)
+      );
+  }
+
+  right.normalize();
+
+  // 初期カメラの上方向を投入面に投影
+  const up = initialScreenUp.clone()
+    .addScaledVector(
+      normal,
+      -initialScreenUp.dot(normal)
+    )
+    .addScaledVector(
+      right,
+      -initialScreenUp.dot(right)
+    )
+    .normalize();
+
+  // 盤面の最新の回転状態を反映
+  boardGroup.updateMatrixWorld(true);
+
+  // 36か所の投入位置を取得
+  for (let a = 0; a < SIZE; a++) {
+    for (let b = 0; b < SIZE; b++) {
+      const positions = game.getLinePositions(a, b);
+      const entry = positions[0];
+
+      const localPosition = new THREE.Vector3(
+        entry.x - 2.5,
+        entry.z - 2.5,
+        entry.y - 2.5
+      );
+
+      // 回転後の実際のワールド座標
+      const worldPosition = boardGroup.localToWorld(
+        localPosition.clone()
+      );
+
+      entries.push({
+        a,
+        b,
+        entry,
+        localPosition,
+        screenX: worldPosition.dot(right),
+        screenY: worldPosition.dot(up)
+      });
+    }
+  }
+
+  // 初期視点を基準に左上から右下へ並べる
+  entries.sort((p1, p2) => {
+    if (Math.abs(p1.screenY - p2.screenY) > 0.001) {
+      return p2.screenY - p1.screenY;
+    }
+
+    return p1.screenX - p2.screenX;
+  });
+
+  return entries;
+}
+
 // -------------------------
 // 投入位置番号の更新
 // -------------------------
@@ -394,30 +527,20 @@ function updateDropLabels() {
   let outward;
 
   if (gravity.x !== 0) {
-    outward = new THREE.Vector3(
-      -gravity.x, 0, 0
-    );
+    outward = new THREE.Vector3(-gravity.x, 0, 0);
   } else if (gravity.y !== 0) {
-    outward = new THREE.Vector3(
-      0, 0, -gravity.y
-    );
+    outward = new THREE.Vector3(0, 0, -gravity.y);
   } else {
-    outward = new THREE.Vector3(
-      0, -gravity.z, 0
-    );
+    outward = new THREE.Vector3(0, -gravity.z, 0);
   }
+
+  const entries = getNumberedEntries();
 
   for (let i = 0; i < dropLabels.length; i++) {
     const sprite = dropLabels[i];
+    const item = entries[i];
 
-    const row = Math.floor(i / SIZE);
-    const col = i % SIZE;
-
-    const a = col;
-    const b = SIZE - 1 - row;
-
-    const positions = game.getLinePositions(a, b);
-    const entry = positions[0];
+    const { a, b, entry } = item;
 
     const blocked = game.getCell(entry) !== null;
 
@@ -426,13 +549,13 @@ function updateDropLabels() {
       selectedPosition.a === a &&
       selectedPosition.b === b;
 
-    sprite.position.set(
-      entry.x - 2.5,
-      entry.z - 2.5,
-      entry.y - 2.5
-    );
-
+    sprite.position.copy(item.localPosition);
     sprite.position.addScaledVector(outward, 0.55);
+
+    // 番号と投入位置の対応を保存
+    sprite.userData.a = a;
+    sprite.userData.b = b;
+    sprite.userData.number = i + 1;
 
     const canvas = sprite.material.map.image;
     const ctx = canvas.getContext("2d");
@@ -450,10 +573,7 @@ function updateDropLabels() {
 
     ctx.fill();
 
-    ctx.strokeStyle = blocked
-      ? "#777777"
-      : "#ffffff";
-
+    ctx.strokeStyle = blocked ? "#777777" : "#ffffff";
     ctx.lineWidth = 8;
     ctx.stroke();
 
@@ -461,16 +581,12 @@ function updateDropLabels() {
     ctx.font = "bold 112px Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-
     ctx.fillText(String(i + 1), 128, 132);
 
     sprite.material.map.needsUpdate = true;
 
-    sprite.userData.disabled =
-      blocked ||
-      game.gameOver ||
-      game.turnActions.drop;
-
+    // 盤面上の番号は表示専用
+    sprite.userData.disabled = true;
     sprite.renderOrder = 20;
   }
 }
@@ -570,16 +686,75 @@ function getAxisLabels() {
 }
 
 
+
 function updateDropGrid() {
-  updateDropLabels();
+  dropGrid.innerHTML = "";
+
+  positionGuide.textContent =
+    "投入したい位置の番号を選択してください。";
+
+  const entries = getNumberedEntries();
+
+  // 選択中の位置が塞がれていたら選択解除
+  if (selectedPosition) {
+    const selectedEntry = entries.find(item =>
+      item.a === selectedPosition.a &&
+      item.b === selectedPosition.b
+    );
+
+    if (
+      !selectedEntry ||
+      game.getCell(selectedEntry.entry) !== null
+    ) {
+      selectedPosition = null;
+    }
+  }
+
+  entries.forEach((item, index) => {
+    const number = index + 1;
+
+    const blocked = game.getCell(item.entry) !== null;
+
+    const selected =
+      selectedPosition &&
+      selectedPosition.a === item.a &&
+      selectedPosition.b === item.b;
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className = "drop-cell";
+    button.textContent = number;
+
+    if (selected) {
+      button.classList.add("selected");
+    }
+
+    button.disabled =
+      blocked ||
+      game.gameOver ||
+      game.turnActions.drop;
+
+    button.addEventListener("click", () => {
+      selectedPosition = {
+        a: item.a,
+        b: item.b
+      };
+
+      updateDropGrid();
+    });
+
+    dropGrid.appendChild(button);
+  });
 
   if (selectedPosition) {
-    const row = SIZE - 1 - selectedPosition.b;
-    const col = selectedPosition.a;
-    const number = row * SIZE + col + 1;
+    const selectedIndex = entries.findIndex(item =>
+      item.a === selectedPosition.a &&
+      item.b === selectedPosition.b
+    );
 
     selectedPositionElement.textContent =
-      `選択中：${number}番`;
+      `選択中：${selectedIndex + 1}番`;
   } else {
     selectedPositionElement.textContent =
       "投入位置：未選択";
@@ -589,6 +764,9 @@ function updateDropGrid() {
     game.gameOver ||
     game.turnActions.drop ||
     selectedPosition === null;
+
+  // 盤面上の番号表示も更新
+  updateDropLabels();
 }
 
 // -------------------------
@@ -605,9 +783,24 @@ function updateStatus() {
       statusElement.textContent =
         `プレイヤー${state.result.winner}の勝利！`;
     }
+
+    turnActionsElement.textContent = "ゲーム終了";
   } else {
     statusElement.textContent =
       `プレイヤー${state.currentPlayer}の手番`;
+
+    const remaining = [];
+
+    if (!state.rotationDone) {
+      remaining.push("回転");
+    }
+
+    if (!state.dropDone) {
+      remaining.push("球投入");
+    }
+
+    turnActionsElement.textContent =
+      `残りの操作：${remaining.join("・")}`;
   }
 
   // 使用済み操作ボタンを無効化
@@ -644,7 +837,7 @@ document.querySelectorAll("[data-rotation]").forEach(button => {
 
     messageElement.textContent =
       result.success
-        ? "立方体を回転しました"
+        ? (result.turnCompleted ? "" : "立方体を回転しました")
         : result.message;
 
     refreshDisplay();
@@ -667,7 +860,7 @@ dropButton.addEventListener("click", () => {
 
   messageElement.textContent =
     result.success
-      ? "球を投入しました"
+      ? (result.turnCompleted ? "" : "球を投入しました")
       : result.message;
 
   if (result.success) {
